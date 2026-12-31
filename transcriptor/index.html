@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcriptor de YouTube</title>
+<meta name="description" content="Pega un enlace de YouTube y obtén la transcripción y un esquema ordenado.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0B0B0C;--sup:#161618;--linea:#3A3A3E;--txt:#F2F2F0;--sua:#B4B4AF;--lima:#C8F031;--tit:'Space Grotesk',system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:var(--tit);line-height:1.1;margin:0}
+p{margin:0}
+a{color:var(--lima)}
+.w{max-width:1240px;margin:0 auto;padding-inline:max(16px,3vw)}
+.entrada{background:var(--lima);color:#0B0B0C;padding-block:clamp(28px,5vw,60px)}
+.entrada h1{font-size:clamp(34px,6vw,60px);margin-bottom:22px;max-width:16ch}
+.entrada a{color:inherit}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+input,select,textarea,button{font:inherit;font-size:16px}
+input,select,textarea{width:100%;min-height:48px;padding:11px 14px;border:1px solid var(--linea);border-radius:12px;background:var(--bg);color:var(--txt)}
+textarea{min-height:150px;resize:vertical}
+::placeholder{color:#93938e}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.entrada :focus-visible{outline-color:#0B0B0C}
+button{min-height:44px;padding:9px 18px;border-radius:999px;border:1px solid var(--linea);background:var(--sup);color:var(--txt);cursor:pointer;font-weight:500}
+button:hover{border-color:var(--lima)}
+button:disabled{opacity:.5;cursor:default}
+.pri{background:#0B0B0C;color:var(--lima);border-color:#0B0B0C;font-weight:600;min-height:48px;padding-inline:28px}
+.fila{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:12px;align-items:end}
+.entrada details{margin-top:18px;border-top:1px solid #0b0b0c40;padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.caja{max-width:720px;display:grid;gap:12px;padding-top:10px}
+.caja ol{margin:0;padding-left:20px}
+.linea{display:flex;gap:10px;flex-wrap:wrap}.linea input{flex:1 1 240px;width:auto}
+#estado{padding-block:18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#estado p{flex:1 1 260px}
+#estado.error p{color:#FF9C8A}
+progress{flex:1 1 100%;width:100%;height:6px;appearance:none;border:0}
+progress::-webkit-progress-bar{background:var(--sup);border-radius:9px}
+progress::-webkit-progress-value{background:var(--lima);border-radius:9px}
+progress::-moz-progress-bar{background:var(--lima)}
+.cab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(20px,4vw,48px);padding-block:32px;align-items:center}
+.cab h2{font-size:clamp(26px,3.6vw,42px);margin-bottom:14px;overflow-wrap:anywhere}
+.video{aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+.video iframe{width:100%;height:100%;display:block;border:0}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:clamp(24px,4vw,56px);padding-block:8px 56px;align-items:start}
+.cols h2{font-size:24px;margin-bottom:18px}
+.sec{position:relative;padding:0 0 26px 30px;border-left:2px solid var(--lima)}
+.sec:last-child{border-color:transparent}
+.sec::before{content:"";position:absolute;left:-9px;top:5px;width:16px;height:16px;border-radius:50%;background:var(--lima)}
+.sec h3{font-size:20px;margin-bottom:10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.sec ul{list-style:none;margin:0;padding:0}
+.sec li{position:relative;padding:4px 0 4px 22px}
+.sec li::before{content:"";position:absolute;left:0;top:17px;width:12px;border-top:2px solid var(--linea)}
+.sec li li{color:var(--sua);font-size:15px}
+.t{min-height:32px;padding:2px 10px;font-size:14px;font-variant-numeric:tabular-nums;color:var(--lima);flex:none}
+span.t{display:inline-flex;align-items:center;border:1px solid var(--linea);border-radius:99px}
+.claves{background:var(--sup);border-radius:14px;padding:20px 22px;margin-top:10px}
+.claves h3{font-size:19px;margin-bottom:8px}.claves ul{margin:0;padding-left:20px}.claves h3:not(:first-child){margin-top:20px}
+#texto{max-height:75vh;overflow-y:auto;margin-top:12px}
+.seg{display:flex;gap:12px;padding:8px 0;align-items:flex-start}
+.seg p{overflow-wrap:anywhere}
+mark{background:var(--lima);color:#0B0B0C;border-radius:3px}
+.vacio{padding-block:36px 48px;color:var(--sua);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.vacio h2{font-size:20px;color:var(--txt);margin-bottom:6px}
+.hist{border-top:1px solid var(--linea);padding-block:32px 56px}
+.hist h2{font-size:24px;margin-bottom:12px}
+.hist li{display:flex;gap:10px;padding:6px 0;align-items:center}.hist ul{list-style:none;margin:0;padding:0}
+.hist li button:first-child{flex:1;text-align:left;border-radius:12px;overflow-wrap:anywhere}
+@media(max-width:860px){.cols,.cab,.vacio{grid-template-columns:minmax(0,1fr)}.fila{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="entrada"><div class="w">
+  <h1>De vídeo de YouTube a esquema</h1>
+  <form id="form">
+    <div class="fila">
+      <div><label for="url">Enlace del vídeo</label><input id="url" inputmode="url" autocomplete="off" placeholder="https://www.youtube.com/watch?v=…"></div>
+      <div><label for="idioma">Idioma del esquema</label><select id="idioma"><option value="español">Español</option><option value="el idioma original del vídeo">El del vídeo</option><option value="inglés">Inglés</option><option value="francés">Francés</option><option value="euskera">Euskera</option></select></div>
+      <button class="pri" id="ir">Transcribir</button>
+    </div>
+    <details id="pegar"><summary>¿Vídeo privado u oculto? Pega el texto</summary>
+      <div class="caja"><label for="manual">Transcripción o subtítulos (.srt)</label><textarea id="manual" placeholder="En YouTube: descripción del vídeo → Mostrar transcripción → copiar y pegar aquí"></textarea></div>
+    </details>
+  </form>
+  <details id="ajustes"><summary>Clave de Gemini <span id="hayclave"></span></summary>
+    <div class="caja">
+      <ol><li>Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> con tu cuenta de Google.</li><li>Crea una clave de API y cópiala.</li><li>Pégala aquí. Solo se guarda en este navegador y solo se envía a Google.</li></ol>
+      <form id="fclave" class="linea"><input id="clave" type="password" autocomplete="off" aria-label="Clave de API de Gemini" placeholder="Clave de API"><button>Guardar</button><button type="button" id="borraclave">Borrar</button></form>
+    </div>
+  </details>
+</div></header>
+<main>
+  <div class="w" id="estado" hidden><p role="status" id="msg"></p><button id="parar" hidden>Parar</button><button id="seguir" hidden>Continuar</button><progress id="prog" max="1" value="0" hidden></progress></div>
+  <section class="w vacio" id="vacio">
+    <div><h2>Transcripción con minutos</h2><p>Escucha el audio, así que funciona aunque el vídeo no tenga subtítulos.</p></div>
+    <div><h2>Esquema por secciones</h2><p>Resumen, apartados con sus puntos, ideas clave y acciones.</p></div>
+    <div><h2>Todo enlazado</h2><p>Pulsa cualquier minuto y el vídeo salta a ese momento.</p></div>
+  </section>
+  <section id="resultado" hidden><div class="w">
+    <div class="cab">
+      <div><h2 id="titulo"></h2><p id="resumen"></p>
+        <div class="acc"><button id="copiar">Copiar esquema</button><button id="md">Descargar .md</button><button id="txt">Descargar transcripción</button></div></div>
+      <div class="video" id="video"><div id="player"></div></div>
+    </div>
+    <div class="cols">
+      <div><h2>Esquema</h2><div id="esquema"></div></div>
+      <div><h2>Transcripción</h2><label for="busca">Buscar en el texto</label><input id="busca" type="search" autocomplete="off"><div id="texto" tabindex="0" aria-label="Transcripción"></div></div>
+    </div>
+  </div></section>
+  <section class="w hist" id="hist" hidden><h2>Guardados en este navegador</h2><ul id="lista"></ul></section>
+</main>
+<script src="lib.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
