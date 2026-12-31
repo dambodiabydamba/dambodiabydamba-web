@@ -1,15 +1,10 @@
 // Funciones puras: sin DOM ni red, para poder probarlas con Node.
 const Lib = {
   idVideo(s) {
-    s = (s || '').trim();
-    if (/^[\w-]{11}$/.test(s)) return s;
     let u;
-    try { u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s); } catch { return null; }
-    const h = u.hostname.replace(/^(www|m|music)\./, '');
-    let id = null;
-    if (h === 'youtu.be') id = u.pathname.split('/')[1];
-    else if (h === 'youtube.com' || h === 'youtube-nocookie.com')
-      id = u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed|v)\/([^/]+)/) || [])[1];
+    try { u = new URL(s); } catch { return null; }
+    if (u.origin !== 'https://www.youtube.com') return null;
+    const id = u.pathname === '/watch' ? u.searchParams.get('v') : (u.pathname.match(/^\/(?:shorts|live)\/([^/]+)/) || [])[1];
     return /^[\w-]{11}$/.test(id || '') ? id : null;
   },
 
@@ -48,31 +43,32 @@ const Lib = {
     return out;
   },
 
-  // Texto pegado: .srt/.vtt, copia de YouTube (minuto y texto) o texto sin minutos.
-  leerManual(txt) {
+  // Une subtítulos sueltos en párrafos de unos 15 segundos.
+  agrupar(segs, seg = 15) {
     const out = [];
-    let t = null, nuevo = false;
-    const ls = txt.replace(/\r/g, '').split('\n').map(l => l.trim());
-    ls.forEach((l, i) => {
-      if (!l || /^WEBVTT/.test(l)) return;
-      if (/^\d+$/.test(l) && /-->/.test(ls[i + 1] || '')) return;
-      const m = l.match(/^[[(]?(\d{1,2}(?::\d{2}){1,2})(?:[.,]\d+)?[\])]?(\s*-->.*)?(.*)$/);
-      if (m) { t = Lib.aSegundos(m[1]); nuevo = true; l = m[2] ? '' : m[3].trim(); }
-      l = l.replace(/<[^>]+>/g, '');
-      if (!l) return;
-      if (nuevo || t === null) out.push({ t, x: l }); else out.at(-1).x += ' ' + l;
-      nuevo = false;
-    });
+    for (const s of segs) {
+      const u = out.at(-1);
+      if (u && s.t - u.t < seg) u.x += ' ' + s.x; else out.push({ t: Math.floor(s.t), x: s.x });
+    }
     return out;
   },
 
   textoPlano(segs) {
-    return segs.map(s => (s.t === null ? '' : `[${Lib.reloj(s.t)}] `) + s.x).join('\n');
+    return segs.map(s => `[${Lib.reloj(s.t)}] ${s.x}`).join('\n');
+  },
+
+  paraClaude(d) {
+    return `Haz un esquema ordenado de este vídeo en ${d.idioma}: resumen de 2 o 3 frases, secciones en orden con su minuto y puntos cortos, ideas clave y acciones que proponga. Usa solo lo que dice la transcripción.
+
+Vídeo: ${d.titulo}
+https://www.youtube.com/watch?v=${d.id}
+
+${Lib.textoPlano(d.segs)}`;
   },
 
   markdown(d) {
     const e = d.esquema, L = [`# ${d.titulo}`, ''];
-    if (d.id) L.push(`https://www.youtube.com/watch?v=${d.id}`, '');
+    L.push(`https://www.youtube.com/watch?v=${d.id}`, '');
     if (!e) return L.join('\n');
     L.push(e.resumen, '');
     for (const s of e.secciones) {

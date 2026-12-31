@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Esquema de YouTube",
+  "version": "1.0.0",
+  "description": "Transcribe el vídeo de YouTube que estás viendo y lo convierte en un esquema ordenado.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "storage", "scripting"],
+  "host_permissions": ["https://www.youtube.com/*", "https://generativelanguage.googleapis.com/*"],
+  "background": { "service_worker": "fondo.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "action": { "default_title": "Abrir esquema de YouTube" },
+  "icons": { "16": "icono16.png", "48": "icono48.png", "128": "icono128.png" }
+}
